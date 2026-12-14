@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use BoundCell, please cite the software and the accompanying article (details to be added on publication)."
+title: "BoundCell"
+type: software
+version: 0.1.0
+date-released: "2026-10-18"
+authors:
+  - name: "BoundCell authors"
+license: BSD-3-Clause
+repository-code: "https://github.com/wgzgithub/BoundCell"
+abstract: "Guaranteed share of responding cells in paired single-cell perturbation experiments, with donors as the independent units, and design calculations for how many donors a claim needs."
+keywords:
+  - single-cell
+  - perturbation
+  - partial identification
+  - sample size
+# preferred-citation: the article (title, journal, year, DOI) is left empty until publication.

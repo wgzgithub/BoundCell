@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "boundcell"
+version = "0.1.0"
+description = "Guaranteed share of responding cells in paired single-cell perturbation experiments, and how many donors a claim needs"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "BoundCell authors" }]
+keywords = ["single-cell", "perturbation", "partial identification", "donors", "sample size", "confidence sequence"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = ["numpy>=1.24", "pandas>=1.5", "scipy>=1.9"]
+
+[project.urls]
+Repository = "https://github.com/wgzgithub/BoundCell"
+
+[project.optional-dependencies]
+anndata = ["anndata>=0.9"]
+plot = ["matplotlib>=3.6"]
+dev = ["pytest>=7", "build", "nbconvert>=7", "nbclient", "ipykernel", "nbformat", "pyarrow", "matplotlib>=3.6", "anndata>=0.9"]
+
+[project.scripts]
+boundcell = "boundcell.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+boundcell = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

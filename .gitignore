@@ -1,0 +1,24 @@
+# build and packaging
+build/
+dist/
+*.egg-info/
+*.whl
+*.tar.gz
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# notebooks and editors
+.ipynb_checkpoints/
+.DS_Store
+.vscode/
+.idea/
+
+# outputs written by the examples and command line
+path.tsv
+path.png
+*.log
