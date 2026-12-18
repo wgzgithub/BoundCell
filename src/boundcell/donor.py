@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ._frozen.confidence import FiniteSampleBounds, responder_confidence_bounds
-from ._inputs import as_fraction_level
+from ._inputs import as_delta, as_fraction_level, describe_response
 
 
 @dataclass(frozen=True)
@@ -47,7 +47,7 @@ class DonorBounds:
         return self.unprotected_lower - self.protected_lower
 
     def summary(self) -> str:
-        return (f"Share of this donor's cells with a strict increase > {self.delta:g}:\n"
+        return (f"Share of this donor's cells with a response ({describe_response(self.delta)}):\n"
                 f"  reportable (with sampling protection, alpha = {self.alpha:g}): "
                 f"[{self.protected_lower:.2%}, {self.protected_upper:.2%}]\n"
                 f"  measured cells only (no protection, do not report as a guarantee): "
@@ -78,6 +78,7 @@ def donor_bounds(control, treated, delta: float = 0.0, alpha: float = 0.05) -> D
         ``protected_*`` (reportable) and ``unprotected_*`` (measured cells only).
     """
     alpha = as_fraction_level(alpha, "alpha")
+    delta = as_delta(delta)
     result = responder_confidence_bounds(control, treated, delta, alpha=alpha)
     return DonorBounds(
         protected_lower=result.confidence_lower, protected_upper=result.confidence_upper,

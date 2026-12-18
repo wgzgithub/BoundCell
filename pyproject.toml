@@ -4,13 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "boundcell"
-version = "0.1.0"
-description = "Guaranteed share of responding cells in paired single-cell perturbation experiments, and how many donors a claim needs"
+version = "0.2.0"
+description = "Guaranteed proportion of responding cells in paired single-cell perturbation experiments, and how many donors a claim needs"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
-authors = [{ name = "BoundCell authors" }]
+authors = [
+    { name = "Guangzheng Weng" },
+    { name = "Yufei Zhao" },
+    { name = "Gi-Hoon Nam" },
+    { name = "Jessica Jingyi Li" },
+    { name = "Kyoung Jae Won" },
+]
 keywords = ["single-cell", "perturbation", "partial identification", "donors", "sample size", "confidence sequence"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -22,6 +28,7 @@ dependencies = ["numpy>=1.24", "pandas>=1.5", "scipy>=1.9"]
 
 [project.urls]
 Repository = "https://github.com/wgzgithub/BoundCell"
+Changelog = "https://github.com/wgzgithub/BoundCell/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 anndata = ["anndata>=0.9"]

@@ -8,8 +8,9 @@ Three layers (paired designs, claims "at least q of cells respond"):
 2. :func:`earliest_stop` and :func:`perfect_data_ceiling`: the earliest donor
    count at which BoundCell itself can support a claim, and the most it can
    guarantee with N donors, both on perfectly separated data.
-3. The number of donors a real study needs, which depends on the biology;
-   it is found by checking after every donor (:func:`boundcell.population_claim`).
+3. The number of donors a real study needs, which depends on the data
+   (effect size, differences between donors); it is found by checking after
+   every donor (:func:`boundcell.population_claim`).
 
 For claims about the measured donors only, :func:`measured_donor_allowance`
 gives the sampling allowance that the DKW protection costs.
@@ -27,13 +28,12 @@ from fractions import Fraction
 import numpy as np
 import pandas as pd
 
-from ._frozen import paired_v3 as _v3
+from . import _sequential
 from ._frozen.confidence import dkw_epsilon, responder_confidence_bounds
 from ._inputs import as_fraction_level
 
 __all__ = [
-    "max_population_claim", "min_donors_any_analysis", "min_donors_two_group",
-    "earliest_stop", "perfect_data_ceiling", "effect_size_ceiling",
+    "max_population_claim", "min_donors_any_analysis", "earliest_stop", "perfect_data_ceiling", "effect_size_ceiling",
     "measured_donor_allowance", "cells_for_allowance", "simulate_measured_claim",
     "design_table", "min_donors_table",
 ]
@@ -75,21 +75,8 @@ def min_donors_any_analysis(claim: float, alpha: float = 0.05) -> int:
     return n
 
 
-def min_donors_two_group(claim: float, alpha: float = 0.05) -> int:
-    """Fewest donors in total (equal arms) for a two-group design: smallest even N with ((1+q)/2)^N <= alpha.
-
-    A two-group design measures each donor in only one condition. This limit
-    is a necessary condition; whether it can be attained is not known.
-    """
-    q, a = _exact(claim, "claim"), _exact(alpha, "alpha")
-    n = 2
-    while ((1 + q) / 2) ** n > a:
-        n += 2
-    return n
-
-
 def _largest_contrast(cells_control: int) -> Fraction:
-    # The frozen v3 statistic at its highest level j = 31 (statistics()).
+    # The population contrast at its highest level j = 31 (_sequential._statistics).
     m = cells_control
     k = min(m, max(1, (31 * (m + 1) + 31) // 32))
     return Fraction(k, m + 1)
@@ -103,11 +90,10 @@ def earliest_stop(claim: float, alpha: float = 0.05, cells_per_donor: int = 200)
     where X = k/(m + 1) is the largest contrast one donor with m control cells
     can show. The claim is supported once the evidence reaches 1/alpha:
     1 + ceil(ln(1/alpha) / ln f) donors. Examples (alpha = 0.05, 200 cells):
-    20% needs 8 donors, 50% needs 13.
-
-    The population inference itself is fixed at alpha = 0.05; other alpha
-    values are design calculations with the same evidence factor (as in
-    Supp. Table 1). Returns ``None`` if the claim can never be supported.
+    20% needs 8 donors, 50% needs 13; at alpha = 0.01, 11 and 19
+    (Supplementary Table 2 of the paper). The value varies slightly with the
+    number of control cells (for 50% at alpha = 0.05: 12-13 between 100 and
+    5,000 cells). Returns ``None`` if the claim can never be supported.
     """
     q, a = _exact(claim, "claim"), _exact(alpha, "alpha")
     m = _positive_int(cells_per_donor, "cells_per_donor")
@@ -120,16 +106,17 @@ def earliest_stop(claim: float, alpha: float = 0.05, cells_per_donor: int = 200)
     return n
 
 
-def perfect_data_ceiling(n_donors: int, cells_per_donor=100) -> float:
+def perfect_data_ceiling(n_donors: int, cells_per_donor=100, alpha: float = 0.05) -> float:
     """Most BoundCell's population claim can guarantee with ``n_donors`` perfectly separated donors.
 
-    Runs the frozen population inference on ``n_donors`` donors whose treated
-    cells all score above all of their control cells. ``cells_per_donor`` is
-    either one number (cells per donor and condition) or a list of
-    ``(n_control, n_treated)`` pairs, one per donor. Examples (100 cells):
-    6 donors 7.7%, 8 donors 28.0%, 20 donors 68.0%.
+    Runs the population inference on ``n_donors`` donors whose treated cells
+    all score above all of their control cells. ``cells_per_donor`` is either
+    one number (cells per donor and condition) or a list of
+    ``(n_control, n_treated)`` pairs, one per donor. Examples (100 cells,
+    alpha = 0.05): 6 donors 7.7%, 8 donors 28.0%, 20 donors 68.0%.
     """
     n = _positive_int(n_donors, "n_donors")
+    a = _exact(alpha, "alpha")
     if isinstance(cells_per_donor, (int, np.integer)) and not isinstance(cells_per_donor, bool):
         m = _positive_int(cells_per_donor, "cells_per_donor")
         sizes = [(m, m)] * n
@@ -140,7 +127,7 @@ def perfect_data_ceiling(n_donors: int, cells_per_donor=100) -> float:
             raise ValueError("Give one (n_control, n_treated) pair per donor.")
     donors = [dict(donor_id=f"p{i}", control_scores=[0.0] * c, treated_scores=[1.0] * t)
               for i, (c, t) in enumerate(sizes)]
-    return _v3.infer(donors)["lower_bound"]
+    return _sequential.infer(donors, alpha=a)["lower_bound"]
 
 
 def effect_size_ceiling(shift_sd: float) -> float:
@@ -194,8 +181,8 @@ def simulate_measured_claim(n_donors: int, shift_sd: float = 2.0, cells: int = 2
     Each simulated study has ``n_donors`` donors with baselines b ~ N(0, baseline_sd^2),
     control scores N(b, 1) and treated scores N(b + shift_sd, 1), ``cells`` per
     donor and condition (every cell responds, so the true share is 100%).
-    Returns the guaranteed minimum of every study (the setting of Box 1, last
-    column). Exploratory: a planning aid, not a guarantee.
+    Returns the guaranteed minimum of every study. Exploratory: a planning
+    aid, not a guarantee.
     """
     n = _positive_int(n_donors, "n_donors")
     m = _positive_int(cells, "cells")
@@ -218,30 +205,26 @@ def design_table(donors: Sequence[int] = (3, 4, 6, 8, 10, 20), alpha: float = 0.
                  cells_per_donor: int = 100, measured_cells: int = 200,
                  measured_shift_sd: float | None = None, n_sim: int = 200,
                  seed: int = 0) -> pd.DataFrame:
-    """A design look-up table like Box 1 of the paper.
+    """What can a study with N paired donors claim? One row per donor count N.
 
-    Columns, one row per donor count N:
+    Columns:
 
     - ``population_any_analysis_max``: alpha^(1/N), the most any analysis can
-      claim about the population (Box 1, first column);
+      claim about the population (limit 1 in Fig. 1B of the paper);
     - ``population_boundcell_max``: the most BoundCell can claim about the
-      population with perfectly separated data and ``cells_per_donor`` cells
-      (Box 1, second column; only at alpha = 0.05, the frozen level);
+      population with perfectly separated data and ``cells_per_donor`` cells;
     - ``measured_allowance``: the sampling allowance 2 epsilon of a claim about
       the N measured donors with ``measured_cells`` cells;
     - ``measured_minimum_simulated`` (only if ``measured_shift_sd`` is given):
       the median simulated guaranteed minimum for the measured donors when
-      every cell rises by ``measured_shift_sd`` SD (Box 1, last column).
-
-    The Box columns for real studies come from data and are not computed here.
+      every cell rises by ``measured_shift_sd`` SD.
     """
     a = as_fraction_level(alpha, "alpha")
     rows = []
     for n in donors:
         n = _positive_int(n, "donors")
         row = dict(n_donors=n, population_any_analysis_max=max_population_claim(n, a),
-                   population_boundcell_max=(perfect_data_ceiling(n, cells_per_donor)
-                                             if a == 0.05 else float("nan")),
+                   population_boundcell_max=perfect_data_ceiling(n, cells_per_donor, a),
                    measured_allowance=measured_donor_allowance(n, measured_cells, a))
         if measured_shift_sd is not None:
             sims = simulate_measured_claim(n, measured_shift_sd, measured_cells, n_sim,
@@ -253,14 +236,12 @@ def design_table(donors: Sequence[int] = (3, 4, 6, 8, 10, 20), alpha: float = 0.
 
 def min_donors_table(claims: Iterable[float] = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9),
                      alpha: float = 0.05, cells_per_donor: int = 200) -> pd.DataFrame:
-    """Fewest donors per claim, as in Supp. Table 1.
+    """Fewest donors per claim, as in Supplementary Table 2 of the paper.
 
-    Columns: ``any_analysis_paired`` (:func:`min_donors_any_analysis`),
-    ``any_analysis_two_group_total`` (:func:`min_donors_two_group`) and
+    Columns: ``any_analysis_paired`` (:func:`min_donors_any_analysis`) and
     ``boundcell_earliest`` (:func:`earliest_stop`).
     """
     return pd.DataFrame([dict(claim=float(q),
                               any_analysis_paired=min_donors_any_analysis(q, alpha),
-                              any_analysis_two_group_total=min_donors_two_group(q, alpha),
                               boundcell_earliest=earliest_stop(q, alpha, cells_per_donor))
                          for q in claims])

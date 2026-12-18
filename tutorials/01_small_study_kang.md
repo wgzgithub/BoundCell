@@ -30,7 +30,7 @@ cells = bc.read_table("../examples/data/kang2018_bcells_ifna.tsv.gz")
 cells.head()
 ```
 
-    boundcell 0.1.0
+    boundcell 0.2.0
 
 
 
@@ -206,7 +206,7 @@ one = bc.donor_bounds(donors[0].control, donors[0].treated)
 print(one)
 ```
 
-    Share of this donor's cells with a strict increase > 0:
+    Share of this donor's cells with a response (strict increase):
       reportable (with sampling protection, alpha = 0.05): [71.74%, 100.00%]
       measured cells only (no protection, do not report as a guarantee): [97.35%, 99.34%]
       cells: 119 control, 151 treated
@@ -223,7 +223,7 @@ these8 = bc.measured_donors_claim(donors, alpha=0.05)
 print(these8)
 ```
 
-    BoundCell claim about the 8 measured donors (donors weighted equally, alpha = 0.05, alpha/8 per donor, strict increase > 0)
+    BoundCell claim about the 8 measured donors (donors weighted equally, alpha = 0.05, alpha/8 per donor, response: strict increase)
       guaranteed share of responding cells: at least 63.26%, at most 100.00%
       without sampling protection (measured cells only): [96.04%, 98.54%]
       this claim says nothing about donors that were not measured
@@ -353,7 +353,7 @@ print(future)
 future.to_frame()[["n_donors", "lower_bound"]].round(4).T
 ```
 
-    BoundCell population claim (paired donors, strict increase delta = 0, one-sided alpha = 0.05)
+    BoundCell population claim (paired donors, one-sided alpha = 0.05, response: strict increase)
       claim: at least 20% of cells respond, about future donors
       donors given: 8; checks at: every donor from 1 to 8
       SUPPORTED at donor 8: guaranteed minimum 26.01%
@@ -420,8 +420,9 @@ future.to_frame()[["n_donors", "lower_bound"]].round(4).T
 
 
 
-For future patients, the guaranteed minimum is only about **26%**. Kang's study has no recruitment
-order, so the paper reports the median over all 8! = 40,320 possible orders of the 8 patients:
+For future patients, the guaranteed minimum is only about **26%** in this order. Kang's study has no
+recruitment order, so the paper reports the lowest bound over all 8! = 40,320 possible orders of the
+8 patients (25.89%, reported as "at least 25%"; the median over orders is 26.0%):
 
 
 ```python
@@ -446,7 +447,7 @@ Two limits show this:
 * **Any analysis**: with 8 donors, no valid analysis can guarantee more than 0.05^(1/8) ≈ 69% for
   the population, however clear the data.
 * **BoundCell**: even if every stimulated cell scored above every control cell, BoundCell could
-  guarantee at most about 28% with 8 patients and Kang's cell numbers.
+  guarantee at most 28.2% with 8 patients and Kang's cell numbers, in any order.
 
 
 ```python
@@ -454,14 +455,14 @@ print(f"any analysis, 8 donors: at most {100 * design.max_population_claim(8):.1
 sizes = [(d.control.size, d.treated.size) for d in donors]
 ceilings = [design.perfect_data_ceiling(8, [sizes[i] for i in p]) for p in itertools.permutations(range(8))]
 print(f"BoundCell, perfectly separated data with Kang's cell numbers: at most "
-      f"{100 * np.median(ceilings):.1f}% (median over orders)")
+      f"{bc.reporting.ceil_percent(max(ceilings), 1)} (highest over all orders, rounded up)")
 print(f"donors BoundCell needs before it can support 'at least 50%': {design.earliest_stop(0.5)}")
 ```
 
     any analysis, 8 donors: at most 68.8%
 
 
-    BoundCell, perfectly separated data with Kang's cell numbers: at most 28.2% (median over orders)
+    BoundCell, perfectly separated data with Kang's cell numbers: at most 28.2% (highest over all orders, rounded up)
     donors BoundCell needs before it can support 'at least 50%': 13
 
 
@@ -482,7 +483,7 @@ print(future.report(cells="B cells", response="responded to IFN-β"))
 ```
 
     In these 8 patients, at least 63% of B cells responded to IFN-β (BoundCell claim about the measured donors, one-sided α = 0.05, strict increase; not a claim about other donors).
-
+    
     At least 26% of B cells responded to IFN-β (BoundCell population claim, one-sided α = 0.05, strict increase, 8 paired donors, checked after every donor).
 
 
@@ -502,12 +503,14 @@ The cell below stops the notebook if any number differs from the published one.
 ```python
 assert round(100 * these8.lower, 1) == 63.3                      # these 8 patients: at least 63%
 assert round(100 * these8.plugin_lower) == 96                    # without protection: 96%
-assert round(100 * np.median(all_orders)) == 26                  # future patients: at least 26%
+assert bc.floor_percent(min(all_orders)) == "25%"                # future patients: at least 25%
+assert f"{100 * np.median(all_orders):.1f}" == "26.0"             # median over orders: 26.0%
 assert f"{100 * min(all_orders):.2f}–{100 * max(all_orders):.2f}" == "25.89–27.24"
 assert sum(v >= 0.2 for v in all_orders) == 40320                # >=20% in every order
-assert round(100 * np.median(ceilings)) == 28                    # 8-patient ceiling: 28%
+assert bc.reporting.ceil_percent(max(ceilings), 1) == "28.2%"    # 8-patient ceiling: 28.2%
 assert design.earliest_stop(0.5) == 13
 print("All numbers agree with Fig. 4C.")
 ```
 
     All numbers agree with Fig. 4C.
+

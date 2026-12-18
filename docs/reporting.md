@@ -16,13 +16,14 @@ the tutorials.
 
 **Population claim, supported**
 
-> At least 23% of CD4 T cells responded to influenza (BoundCell, one-sided α = 0.05, 8 paired donors,
-> population claim).
+> At least 23% of CD4 T cells responded to influenza (BoundCell population claim, one-sided α = 0.05,
+> strict increase, 8 paired donors, checked after every donor).
 
 **Population claim, not supported**
 
 > The data did not support the claim that at least 20% of cells responded: after N paired donors the
-> guaranteed minimum was L% (BoundCell population claim, one-sided α = 0.05; not enough evidence).
+> guaranteed minimum was L% (BoundCell population claim, one-sided α = 0.05, strict increase; not
+> enough evidence).
 
 **Claim about the measured donors**
 
@@ -40,20 +41,27 @@ the tutorials.
 > The guaranteed minimum reached 20% at 8 donors and 50% at 14 donors (BoundCell population claim,
 > one-sided α = 0.05, checked after every donor; all levels read from one confidence sequence).
 
+**Two scores, error level divided**
+
+> At least X% of cells responded by the interferon score and at least Y% by the activation score
+> (BoundCell population claims, one-sided α = 0.025 each, 0.05 in total).
+
 ## Methods paragraph (template)
 
 > **Responding cells.** For each cell we computed a score fixed before the analysis: the
 > equal-weight mean of log(1 + counts per 10,000) over the genes of [gene set, source]
 > ([k] of [K] genes present; absent genes were omitted). A cell was counted as responding if its score
-> under treatment exceeded its score under control (strict increase, δ = 0). Because control and
-> treated cells are different cells, the share of responding cells is not identified; we report the
-> guaranteed minimum over all pairings consistent with the data (BoundCell v0.1.0).
+> under treatment exceeded its score under control (strict increase, δ = 0) [or: by more than δ = …,
+> fixed in advance]. Because control and treated cells are different cells, the share of responding
+> cells is not identified; we report the guaranteed minimum over all pairings consistent with the data
+> (BoundCell v0.2.0).
 >
 > **Population claim.** Donors were the independent units and were added in a recruitment order fixed
 > in advance. We pre-specified the claim that at least [q] of cells respond and checked the BoundCell
-> population claim (paired-donor confidence sequence, one-sided α = 0.05) after every donor from the
-> [8]th onwards [or: after batches of k donors], stopping at the first check at which the guaranteed
-> minimum reached [q]. The guarantee holds at the data-dependent stopping point.
+> population claim (paired-donor confidence sequence, one-sided α = 0.05 [or: α divided equally
+> among the k scores, cell types or directions claimed]) after every donor from the [8]th onwards
+> [or: after batches of k donors], stopping at the first check at which the guaranteed minimum reached
+> [q]. The guarantee holds at the data-dependent stopping point.
 >
 > **Claim about the measured donors.** For each donor, control and treated score distributions
 > received simultaneous Dvoretzky–Kiefer–Wolfowitz bands at α/n (split equally between conditions),
@@ -65,6 +73,6 @@ the tutorials.
 - The design: paired (each donor's cells split into control and treated portions), time-matched
   control, same batch.
 - Cells per donor and condition (median and range), and any donor without cells in a condition.
-- That the score, the claim and the recruitment order were fixed in advance.
+- That the score, the claim, the error level, δ and the recruitment order were fixed in advance.
 - For a sample-size justification (e.g. Nature Reporting Summary): the claim, the earliest stop
   (`design.earliest_stop`), the donor budget, and the stopping rule.

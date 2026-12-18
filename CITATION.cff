@@ -1,17 +1,33 @@
 cff-version: 1.2.0
-message: "If you use BoundCell, please cite the software and the accompanying article (details to be added on publication)."
+message: "If you use BoundCell, please cite the article and this software release (article details will be added on publication)."
 title: "BoundCell"
 type: software
-version: 0.1.0
-date-released: "2026-10-18"
+version: 0.2.0
+date-released: "2026-12-18"
+doi: 10.5281/zenodo.25390757
 authors:
-  - name: "BoundCell authors"
+  - family-names: Weng
+    given-names: Guangzheng
+    affiliation: "Korea University College of Medicine, Seoul, Republic of Korea"
+  - family-names: Zhao
+    given-names: Yufei
+    affiliation: "Beijing Wiseheart Medval Biotechnology Co., Ltd, Beijing, China"
+  - family-names: Nam
+    given-names: Gi-Hoon
+    affiliation: "Korea University College of Medicine, Seoul, Republic of Korea; SHIFTBIO Inc., Seoul, Republic of Korea"
+  - family-names: Li
+    given-names: Jessica Jingyi
+    affiliation: "Fred Hutchinson Cancer Center, Seattle, WA, USA"
+  - family-names: Won
+    given-names: Kyoung Jae
+    affiliation: "Cedars-Sinai Medical Center, Los Angeles, CA, USA"
 license: BSD-3-Clause
 repository-code: "https://github.com/wgzgithub/BoundCell"
-abstract: "Guaranteed share of responding cells in paired single-cell perturbation experiments, with donors as the independent units, and design calculations for how many donors a claim needs."
+abstract: "Guaranteed minimum proportion of responding cells in paired single-cell perturbation experiments, with donors as the independent units, and design calculations for how many donors a claim needs."
 keywords:
   - single-cell
   - perturbation
   - partial identification
   - sample size
-# preferred-citation: the article (title, journal, year, DOI) is left empty until publication.
+  - confidence sequence
+# preferred-citation: the article (title, journal, year, DOI) is added on publication.

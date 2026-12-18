@@ -12,19 +12,25 @@ import pandas as pd
 from ._inputs import BoundCellWarning, Donor, as_donors
 
 
+def _round_trip_option() -> dict:
+    # pandas >= 3.1 parses floats exactly by default and deprecates the option;
+    # older versions need float_precision="round_trip" for exact values.
+    major, minor = (int(x) for x in pd.__version__.split(".")[:2])
+    return {} if (major, minor) >= (3, 1) else {"float_precision": "round_trip"}
+
+
 def read_table(path) -> pd.DataFrame:
     """Read a TSV (default), CSV or Parquet file with one row per cell.
 
     Numbers are parsed with round-trip precision, so scores written by Python
-    or R with full precision are read back exactly (pandas' default parser can
-    change the last digit).
+    or R with full precision are read back exactly.
     """
     path = Path(path)
     suffixes = "".join(path.suffixes).lower()
     if suffixes.endswith(".parquet"):
         return pd.read_parquet(path)
     sep = "," if ".csv" in suffixes else "\t"
-    return pd.read_csv(path, sep=sep, float_precision="round_trip")
+    return pd.read_csv(path, sep=sep, **_round_trip_option())
 
 
 def _labels(series: pd.Series) -> list[str]:

@@ -36,5 +36,5 @@ def test_frozen_constants():
 def test_imported_package_is_the_public_package():
     import boundcell
     folder = Path(boundcell.__file__).parent
-    # The research repository's internal package has no population.py and no _frozen/.
+    # The analysis code's own boundcell package has no population.py and no _frozen/.
     assert (folder / "population.py").exists() and (folder / "_frozen" / "paired_v3.py").exists()

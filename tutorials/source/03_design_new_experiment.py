@@ -20,7 +20,7 @@ pd.set_option("display.precision", 3)
 # %% [markdown]
 # ## 1. What can N donors claim?
 #
-# `design_table` builds the look-up table of Box 1 in the paper:
+# `design_table` gives, for each number of donors N:
 #
 # * **population, any analysis**: the most that *any* valid analysis can claim about the donor
 #   population with N donors, even with perfect data: 0.05^(1/N);
@@ -40,11 +40,9 @@ shown
 
 # %% [markdown]
 # Read it row by row. With **3 or 4 donors**, no analysis can claim that half of the cells respond in
-# the population (at most 37% and 47%), and BoundCell cannot make any population claim. But a claim
-# about those donors is as strong as with 20 donors (about 45%): it depends on cells, not on donors.
-#
-# The paper's Box 1 adds two columns from real studies (how often "at least 20%" and "at least 50%"
-# were supported in three studies); those come from data and are not computed here.
+# the population (at most 37% and 48%, rounded up), and BoundCell cannot make any population claim.
+# But a claim about those donors is as strong as with 20 donors (about 45%): it depends on cells, not
+# on donors.
 
 # %% [markdown]
 # ## 2. How many donors does my claim need?
@@ -56,11 +54,16 @@ need
 
 # %% [markdown]
 # * **any analysis, paired** — no analysis can do it with fewer donors (n ≥ ln α / ln q);
-# * **any analysis, two-group (total)** — the same limit when each donor gives only one condition: at
-#   least about twice as many donors;
 # * **BoundCell, earliest stop** — the earliest donor at which BoundCell can support the claim (8 for 20%,
 #   13 for 50%). This is where the first check goes.
 #
+# This is Supplementary Table 2 of the paper. A smaller error level, for example when two scores
+# share α = 0.05, needs more donors:
+
+# %%
+design.min_donors_table(claims=(0.2, 0.5), alpha=0.025)
+
+# %% [markdown]
 # These are **necessary** numbers, not sample-size recommendations: real data need more donors when
 # responses are partial or donors differ. They are reached only if the effect is large enough. The
 # second limit: if every cell's score shifts by d standard deviations, no number of donors can
@@ -76,7 +79,7 @@ pd.DataFrame({"shift (SD)": [0.5, 1, 1.35, 2, 3],
 #
 # ## 3. Spend the budget on donors or on cells?
 #
-# **For population claims: donors.** We reuse the Randolph data of Tutorial 2 and its 330 frozen
+# **For population claims: donors.** We reuse the Randolph data of Tutorial 2 and its 330 fixed
 # recruitment orders. For each order we keep at most *m* cells per donor and condition (a random,
 # nested subsample) and record when "at least 20%" and "at least 50%" are first supported (Fig. 4A).
 
@@ -168,13 +171,11 @@ print(claim3.report(cells="CD4 T cells", response="responded to influenza"))
 #   claims about the measured donors.
 
 # %% [markdown]
-# ### Consistency with the paper (Box 1, Supp. Table 1, Fig. 1B, Fig. 4A–B)
+# ### Consistency with the paper (Supplementary Table 2, Fig. 1B, Fig. 4A–B)
 
 # %%
 assert shown["population_any_analysis_max"].tolist() == ["36.8%", "47.3%", "60.7%", "68.8%", "74.1%", "86.1%"]
 assert shown["population_boundcell_max"].tolist() == ["0.0%", "0.0%", "7.7%", "28.0%", "40.8%", "68.0%"]
-box_last = [0.468, 0.462, 0.454, 0.448, 0.444, 0.431]       # Box 1, 2,000 simulated studies
-assert max(abs(a - b) for a, b in zip(box.measured_minimum_simulated, box_last)) < 0.01  # Monte Carlo
 assert design.min_donors_table(claims=(0.1, 0.2, 0.3, 0.5, 0.7, 0.9)).boundcell_earliest.tolist() == [7, 8, 9, 13, 22, 85]
 assert [round(100 * design.effect_size_ceiling(d)) for d in (0.5, 1, 1.35, 3)] == [20, 38, 50, 87]
 med = fig4a.groupby("cells", sort=False)[["donors_for_20", "donors_for_50"]].median()

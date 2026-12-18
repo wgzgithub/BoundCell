@@ -69,7 +69,8 @@ plt.show()  # or: plt.savefig("randolph_path.pdf")
 
 # %% [markdown]
 # The blue line is what the experiment would have seen while it was running; it stops at donor 8.
-# The grey dotted line continues the same order to 45 donors for display only (79.58% after 45 donors; the paper rounds this to 79.6%).
+# The grey dotted line continues the same order to 45 donors for display only (79.58% after 45 donors,
+# reported in the paper as 79.5%, rounded down).
 # The minimum need not rise at every donor: a new donor can weaken the evidence collected so far.
 
 # %% [markdown]
@@ -83,6 +84,34 @@ pd.DataFrame({"claim": [f"at least {q:.0%}" for q in (0.1, 0.2, 0.3, 0.5, 0.7, 0
               "first supported at donor": [result.donors_needed(q) or ">45" for q in (0.1, 0.2, 0.3, 0.5, 0.7, 0.8)]})
 
 # %% [markdown]
+# ## Setting the error level and the response definition
+#
+# Both are fixed before the analysis; the paper used one-sided α = 0.05 and δ = 0. If a study claims
+# two scores on the same donors (for example this interferon score and a second, activation score),
+# each claim uses half of the error level, α = 0.025:
+
+# %%
+half = bc.population_claim(donors, claim=0.2, alpha=0.025)
+print(half.report(cells="CD4 T cells", response="responded to influenza"))
+
+# %% [markdown]
+# With α = 0.025 the claim is supported at donor 10 instead of 8. Several claim levels for the *same*
+# score (20%, 50%, …) need no such division.
+#
+# To count only cells whose score rose by more than a set amount δ, give `delta` in the units of the
+# score (here the mean of log(1 + counts per 10,000) over the gene set; a donor's control cells have
+# an SD of about 0.06 in these units). For a population claim, δ must be fixed before the analysis,
+# like the score:
+
+# %%
+pd.DataFrame([dict(delta=d, **{"supported at donor": r.stop_n or ">45",
+                              "guaranteed minimum after 45 donors": bc.floor_percent(r.final_lower_bound, 1)})
+              for d in (0.0, 0.1, 0.2, 0.3)
+              for r in [bc.population_claim(donors, claim=0.2, delta=d)]])
+
+# %% [markdown]
+# The larger δ, the fewer cells count as responding and the more donors the claim needs.
+#
 # ## Batches of donors
 #
 # Donors are often processed in batches. Then the analysis is run after each batch: a first batch of
@@ -124,7 +153,8 @@ print(result.report(cells="CD4 T cells", response="responded to influenza"))
 
 # %%
 assert result.stop_n == 8 and round(100 * result.reported_lower_bound, 1) == 23.4
-assert round(100 * result.final_lower_bound, 1) == 79.6
+assert bc.floor_percent(result.final_lower_bound, 1) == "79.5%"
+assert half.stop_n == 10
 assert [result.donors_needed(q) for q in (0.1, 0.2, 0.3, 0.5, 0.7)] == [7, 8, 9, 14, 28]
 assert result.donors_needed(0.8) is None
 assert coarse.stop_n == 10

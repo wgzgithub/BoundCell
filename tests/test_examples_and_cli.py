@@ -36,7 +36,24 @@ def test_cli_population_measured_design(examples, tmp_path, capsys):
     assert "at least 63.26%" in capsys.readouterr().out
     assert main(["design", "--donors", "3", "8"]) == 0
     text = capsys.readouterr().out
-    assert "36.8%" in text and "28.0%" in text
+    # Upper limits are rounded up: 0.05 ** (1/3) = 0.3684 -> 36.9%.
+    assert "36.9%" in text and "28.0%" in text
+    assert "two-group" not in text
+
+
+def test_cli_population_alpha_and_delta(examples, tmp_path, capsys):
+    order = tmp_path / "order.txt"
+    pd.read_csv(examples / "randolph2021_primary_order.tsv", sep="\t").donor.head(45).to_csv(
+        order, index=False, header=False)
+    base = ["population", "--input", str(examples / "randolph2021_cd4t_ifna.tsv.gz"),
+            "--control", "mock", "--treated", "influenza", "--order", str(order)]
+    assert main(base + ["--alpha", "0.025"]) == 0
+    out = capsys.readouterr().out
+    assert "one-sided alpha = 0.025" in out and "one-sided α = 0.025" in out
+    assert main(base + ["--delta", "0.05"]) == 0
+    assert "increase by more than 0.05" in capsys.readouterr().out
+    assert main(base + ["--delta", "-1"]) == 2
+    assert "delta must be" in capsys.readouterr().err
 
 
 def test_cli_reports_bad_labels(examples, capsys):

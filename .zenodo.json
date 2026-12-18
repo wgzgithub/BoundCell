@@ -1,0 +1,15 @@
+{
+  "title": "BoundCell: guaranteed proportions of responding cells and donor requirements for paired single-cell perturbation studies",
+  "upload_type": "software",
+  "description": "<p>BoundCell is a Python package that reports the guaranteed minimum proportion of responding cells in paired single-cell perturbation experiments, with donors as the independent units, and computes how many donors a claim needs. It accompanies the article \"How many donors does a single-cell perturbation study need? Guaranteed bounds on responding cell proportions\".</p>",
+  "creators": [
+    {"name": "Weng, Guangzheng", "affiliation": "Korea University College of Medicine"},
+    {"name": "Zhao, Yufei", "affiliation": "Beijing Wiseheart Medval Biotechnology Co., Ltd"},
+    {"name": "Nam, Gi-Hoon", "affiliation": "Korea University College of Medicine; SHIFTBIO Inc."},
+    {"name": "Li, Jessica Jingyi", "affiliation": "Fred Hutchinson Cancer Center"},
+    {"name": "Won, Kyoung Jae", "affiliation": "Cedars-Sinai Medical Center"}
+  ],
+  "license": "BSD-3-Clause",
+  "keywords": ["single-cell", "perturbation", "partial identification", "sample size", "confidence sequence"],
+  "access_right": "open"
+}

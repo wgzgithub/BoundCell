@@ -90,8 +90,9 @@ print(future)
 future.to_frame()[["n_donors", "lower_bound"]].round(4).T
 
 # %% [markdown]
-# For future patients, the guaranteed minimum is only about **26%**. Kang's study has no recruitment
-# order, so the paper reports the median over all 8! = 40,320 possible orders of the 8 patients:
+# For future patients, the guaranteed minimum is only about **26%** in this order. Kang's study has no
+# recruitment order, so the paper reports the lowest bound over all 8! = 40,320 possible orders of the
+# 8 patients (25.89%, reported as "at least 25%"; the median over orders is 26.0%):
 
 # %%
 import itertools, warnings
@@ -112,14 +113,14 @@ print(f"orders: {len(all_orders)}; median {100 * np.median(all_orders):.2f}%, "
 # * **Any analysis**: with 8 donors, no valid analysis can guarantee more than 0.05^(1/8) ≈ 69% for
 #   the population, however clear the data.
 # * **BoundCell**: even if every stimulated cell scored above every control cell, BoundCell could
-#   guarantee at most about 28% with 8 patients and Kang's cell numbers.
+#   guarantee at most 28.2% with 8 patients and Kang's cell numbers, in any order.
 
 # %%
 print(f"any analysis, 8 donors: at most {100 * design.max_population_claim(8):.1f}%")
 sizes = [(d.control.size, d.treated.size) for d in donors]
 ceilings = [design.perfect_data_ceiling(8, [sizes[i] for i in p]) for p in itertools.permutations(range(8))]
 print(f"BoundCell, perfectly separated data with Kang's cell numbers: at most "
-      f"{100 * np.median(ceilings):.1f}% (median over orders)")
+      f"{bc.reporting.ceil_percent(max(ceilings), 1)} (highest over all orders, rounded up)")
 print(f"donors BoundCell needs before it can support 'at least 50%': {design.earliest_stop(0.5)}")
 
 # %% [markdown]
@@ -154,9 +155,10 @@ print(future.report(cells="B cells", response="responded to IFN-β"))
 # %%
 assert round(100 * these8.lower, 1) == 63.3                      # these 8 patients: at least 63%
 assert round(100 * these8.plugin_lower) == 96                    # without protection: 96%
-assert round(100 * np.median(all_orders)) == 26                  # future patients: at least 26%
+assert bc.floor_percent(min(all_orders)) == "25%"                # future patients: at least 25%
+assert f"{100 * np.median(all_orders):.1f}" == "26.0"             # median over orders: 26.0%
 assert f"{100 * min(all_orders):.2f}–{100 * max(all_orders):.2f}" == "25.89–27.24"
 assert sum(v >= 0.2 for v in all_orders) == 40320                # >=20% in every order
-assert round(100 * np.median(ceilings)) == 28                    # 8-patient ceiling: 28%
+assert bc.reporting.ceil_percent(max(ceilings), 1) == "28.2%"    # 8-patient ceiling: 28.2%
 assert design.earliest_stop(0.5) == 13
 print("All numbers agree with Fig. 4C.")

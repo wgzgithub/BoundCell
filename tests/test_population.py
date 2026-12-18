@@ -55,10 +55,10 @@ def test_report_rounds_down():
     assert "one-sided α = 0.05" in sentence and "8 paired donors" in sentence
 
 
-def test_empty_condition_follows_E1_with_warning():
+def test_empty_condition_is_neutral_with_warning():
     donors = perfect(10)
     donors[3] = dict(donor_id="p3", control=[], treated=[1.0] * 100)
-    with pytest.warns(bc.BoundCellWarning, match="E1"):
+    with pytest.warns(bc.BoundCellWarning, match="neutral contrast"):
         r = bc.population_claim(donors)
     assert r.empty_condition_donors == ("p3",)
     assert r.raw["donors"][3]["empty_override"] is True

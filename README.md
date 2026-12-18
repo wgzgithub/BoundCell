@@ -8,8 +8,8 @@ data *guarantee* over every way the cells could be paired, with donors as the in
 a finite-sample error guarantee. It also tells you, before the experiment, what a design with N
 donors can claim.
 
-> Version 0.1.0 is available from this repository under the [BSD 3-Clause License](LICENSE).
-> The package is not yet on PyPI.
+> Version 0.2.0 is available from this repository under the [BSD 3-Clause License](LICENSE) and is
+> archived on Zenodo ([doi:10.5281/zenodo.25390757](https://doi.org/10.5281/zenodo.25390757)). The package is not yet on PyPI.
 
 ## Install
 
@@ -19,7 +19,7 @@ Python ≥ 3.10. Required: numpy, pandas, scipy.
 git clone https://github.com/wgzgithub/BoundCell.git
 cd BoundCell
 pip install .
-# optional extras: AnnData input, plotting, development tools
+# optional extras: AnnData input and plotting
 pip install ".[anndata,plot]"
 ```
 
@@ -94,9 +94,9 @@ Write scores with full precision (R's `write.table` keeps 15 significant digits 
 | Function | `measured_donors_claim` | `population_claim` |
 | Example sentence | "In these 8 patients, at least 63% of B cells responded." | "At least 23% of CD4 T cells respond to influenza." |
 | What limits it | cells per donor | the number of donors |
-| Donors needed | any number, even 1 | ≥ 8 for "at least 20%", ≥ 13 for "at least 50%" (BoundCell) |
-| Error level | any α (default 0.05) | fixed: one-sided α = 0.05 |
-| Response definition | increase by more than δ (δ ≥ 0) | any increase (δ = 0) only |
+| Donors needed | any number, even 1 | at least 8 for "at least 20%" and about 13 for "at least 50%" (BoundCell, perfect data, 200 cells per donor and condition) |
+| Error level | one-sided α, default 0.05 | one-sided α, default 0.05, fixed in advance |
+| Response definition | increase by more than δ (δ ≥ 0); δ may be chosen after seeing the data | increase by more than δ (δ ≥ 0, default 0); δ fixed in advance |
 | Checking after every donor | — | yes, the guarantee holds at whichever donor you stop |
 
 The two numbers answer different questions and must not be compared or mixed. With few donors the
@@ -106,15 +106,35 @@ For **planning**, `boundcell.design` gives the donor limit that no analysis can 
 (`max_population_claim`, `min_donors_any_analysis`), BoundCell's earliest possible stop
 (`earliest_stop`), the most BoundCell can claim with perfect data (`perfect_data_ceiling`), and the
 cost of sampling protection for claims about measured donors (`measured_donor_allowance`).
-`design_table()` reproduces the look-up table of Box 1 of the paper.
+`min_donors_table()` reproduces Supplementary Table 2 of the paper.
+
+### Error level and response definition
+
+Both kinds of claim take `alpha` (one-sided error level) and `delta` (minimum rise of the score
+that counts as a response). The paper used α = 0.05 and δ = 0.
+
+```python
+# Two scores tested on the same donors: give each half of the error level.
+ifn = bc.population_claim(donors_ifn, claim=0.2, alpha=0.025)
+act = bc.population_claim(donors_activation, claim=0.2, alpha=0.025)
+# Count only cells whose score rose by more than 0.5 (score units), fixed in advance.
+bc.population_claim(donors, claim=0.2, delta=0.5)
+```
+
+- Divide α among the scores, cell types and directions you claim. Several claim levels for the same
+  score (for example 20% and 50%) are read from one path and need no division.
+- A decrease is analysed by reversing the sign of the score; if both directions are tested, each
+  uses α/2.
+- For population claims, δ must be fixed before the analysis, like the score. For the measured
+  donors, the bounds hold for all δ at once, so δ may be chosen after seeing the data.
 
 ## Writing the result into a paper
 
 Name the claim, the error level, the number of donors, the score and the response definition.
 Round guaranteed minima **down**. Templates (all `report()` methods produce them):
 
-- Population: *"At least 23% of CD4 T cells responded to influenza (BoundCell, one-sided α = 0.05,
-  8 paired donors, population claim)."*
+- Population: *"At least 23% of CD4 T cells responded to influenza (BoundCell population claim,
+  one-sided α = 0.05, strict increase, 8 paired donors, checked after every donor)."*
 - Measured donors: *"In these 8 patients, at least 63% of B cells responded to IFN-β (BoundCell
   claim about the measured donors, one-sided α = 0.05). This claim does not extend to other patients."*
 - Not supported: *"The data did not support the claim that at least 20% of cells responded (after
@@ -124,11 +144,11 @@ More examples, including Methods text, are in [docs/reporting.md](docs/reporting
 
 ## Before you use it: assumptions and limits
 
-- **Paired design.** Each donor's cells are split into a control and a treated portion. (Designs in
-  which each donor gives only one condition need at least twice as many donors and are not covered
-  by version 0.1.0.)
-- **Score and claim fixed in advance.** Choose the gene set (ideally from an external source such as
-  MSigDB) and the claim (for example, "at least 20%") before looking at the data.
+- **Paired design.** Each donor's cells are split into a control and a treated portion. Designs in
+  which each donor gives only one condition are not covered.
+- **Score, claim, α and δ fixed in advance.** Choose the gene set (ideally from an external source
+  such as MSigDB), the claim (for example, "at least 20%"), the error level and, for population
+  claims, the minimum rise δ before looking at the data.
 - **Time-matched control.** The control portion must be cultured for the same time as the treated
   portion and processed in the same batch, so that batch or culture effects cannot look like a
   response.
@@ -137,11 +157,10 @@ More examples, including Methods text, are in [docs/reporting.md](docs/reporting
 - **Fixed recruitment order** for population claims; the order must not depend on the scores.
 - **Unbiased cell capture.** If the treatment kills or enriches a subset of cells, the guarantee can
   fail. Check cell numbers per condition.
-- **Population claims support only δ = 0** (any increase counts) and one-sided α = 0.05, exactly as in
-  the paper. Claims about measured donors allow δ > 0 and other α.
 - **Conservative by design.** BoundCell reports a guaranteed *minimum*, which is lower than counts of
-  cells above a threshold. Those counts are not guarantees: when nothing changed, thresholding
-  reported responding cells in most same-condition splits of the paper's data, BoundCell in 1 of 16,000.
+  cells above a threshold. Those counts are not guarantees: when control cells were split at random
+  into two groups, so that nothing changed, the fraction above the control's 95th percentile reported
+  responding cells in 95% of the evaluations; BoundCell did so in 1 of 16,000 (Fig. 5C of the paper).
 - A claim that is **not supported** means "not enough evidence", not "no effect".
 
 ## Documentation and tutorials
@@ -149,8 +168,8 @@ More examples, including Methods text, are in [docs/reporting.md](docs/reporting
 - [docs/concepts.md](docs/concepts.md) — how BoundCell works, in plain words; the two limits; three
   kinds of users.
 - [docs/api.md](docs/api.md) — every function with inputs, outputs and an example.
-- [docs/faq.md](docs/faq.md) — why the numbers are lower than thresholding, what 3 donors can do, δ > 0,
-  two-group designs, cells vs donors, choosing a score.
+- [docs/faq.md](docs/faq.md) — why the numbers are lower than thresholding, what 3 donors can do,
+  α and δ, cells vs donors, choosing a score.
 - [docs/reporting.md](docs/reporting.md) — sentences and Methods text.
 - Tutorials (executed notebooks, also as Markdown) in [tutorials/](tutorials/):
   1. [A small study: 8 lupus patients](tutorials/01_small_study_kang.md)
@@ -182,11 +201,14 @@ If you use the example scores, please cite the corresponding study and the Hallm
 
 ## Citation
 
-See `CITATION.cff`. Article details will be added on publication.
+Please cite the article and the archived software release, BoundCell 0.2.0
+(https://doi.org/10.5281/zenodo.25390757; see `CITATION.cff`). Article details will be added on publication.
 
 ## Reproducibility
 
-The algorithms in `boundcell/_frozen/` are copied unchanged (import paths only) from the analysis
-code of the paper. `tests/` checks their integrity; `validation/` (in the source repository only)
-checks bit-for-bit equivalence with the original code on 500 random inputs and reproduces the
-paper's numbers. See [docs/provenance.md](docs/provenance.md).
+The algorithms in `src/boundcell/_frozen/` are the implementation used for the paper, copied
+unchanged except for import paths; `tests/` checks that they are unchanged. The population claim runs
+`src/boundcell/_sequential.py`, which adds the settings α and δ to that implementation; at α = 0.05
+and δ = 0 its output equals the paper's implementation exactly (`tests/test_sequential.py`).
+The code that produced every figure and table of the paper is archived separately
+(https://doi.org/10.5281/zenodo.25390762). See [docs/provenance.md](docs/provenance.md).

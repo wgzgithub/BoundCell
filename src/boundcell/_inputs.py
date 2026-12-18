@@ -41,7 +41,7 @@ class Donor:
                 f"n_treated={self.treated.size})")
 
     def as_frozen_record(self) -> dict:
-        """The mapping format expected by the frozen population inference."""
+        """The mapping format expected by the population inference."""
         return {"donor_id": self.donor_id, "control_scores": self.control,
                 "treated_scores": self.treated}
 
@@ -128,14 +128,14 @@ def as_donors(donors) -> list[Donor]:
 
 
 def warn_empty_arms(donors: list[Donor]) -> list[str]:
-    """Warn about donors with an empty condition (population claim, erratum E1)."""
+    """Warn about donors with an empty condition (population claim)."""
     empty = [d.donor_id for d in donors if d.control.size == 0 or d.treated.size == 0]
     if empty:
         warnings.warn(
             f"{len(empty)} donor(s) have no cells in one condition: {', '.join(empty)}. "
-            "Following the frozen rule (erratum E1), such a donor contributes a neutral "
-            "contrast (Z = 0): it adds no evidence and slightly lowers the bound. "
-            "Check that cells were not lost for a reason related to the treatment.",
+            "Such a donor contributes a neutral contrast (Z = 0): it adds no evidence and "
+            "slightly lowers the bound. Check that cells were not lost for a reason related "
+            "to the treatment.",
             BoundCellWarning, stacklevel=3)
     return empty
 
@@ -160,6 +160,22 @@ def as_fraction_level(value, name: str, *, open_interval: bool = True) -> float:
         raise ValueError(f"{name} must lie strictly between 0 and 1 (got {value!r}). "
                          "Give fractions, for example 0.2 for 20%.")
     return result
+
+
+def as_delta(value) -> float:
+    """Minimum rise that counts as a response: a finite number >= 0 (score units)."""
+    try:
+        result = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"delta must be a number >= 0 in score units (got {value!r}).") from exc
+    if not math.isfinite(result) or result < 0:
+        raise ValueError(f"delta must be a finite number >= 0 in score units (got {value!r}).")
+    return result + 0.0
+
+
+def describe_response(delta: float) -> str:
+    """Words for the response definition used in summaries and sentences."""
+    return "strict increase" if delta == 0 else f"increase by more than {delta:g}"
 
 
 def warn_small_arms(donors: list[Donor], minimum: int = 5) -> None:

@@ -20,7 +20,7 @@ pd.set_option("display.precision", 3)
 
 ## 1. What can N donors claim?
 
-`design_table` builds the look-up table of Box 1 in the paper:
+`design_table` gives, for each number of donors N:
 
 * **population, any analysis**: the most that *any* valid analysis can claim about the donor
   population with N donors, even with perfect data: 0.05^(1/N);
@@ -124,11 +124,9 @@ shown
 
 
 Read it row by row. With **3 or 4 donors**, no analysis can claim that half of the cells respond in
-the population (at most 37% and 47%), and BoundCell cannot make any population claim. But a claim
-about those donors is as strong as with 20 donors (about 45%): it depends on cells, not on donors.
-
-The paper's Box 1 adds two columns from real studies (how often "at least 20%" and "at least 50%"
-were supported in three studies); those come from data and are not computed here.
+the population (at most 37% and 48%, rounded up), and BoundCell cannot make any population claim.
+But a claim about those donors is as strong as with 20 donors (about 45%): it depends on cells, not
+on donors.
 
 ## 2. How many donors does my claim need?
 
@@ -162,7 +160,6 @@ need
       <th></th>
       <th>claim</th>
       <th>any_analysis_paired</th>
-      <th>any_analysis_two_group_total</th>
       <th>boundcell_earliest</th>
     </tr>
   </thead>
@@ -171,42 +168,36 @@ need
       <th>0</th>
       <td>at least 10%</td>
       <td>2</td>
-      <td>6</td>
       <td>7</td>
     </tr>
     <tr>
       <th>1</th>
       <td>at least 20%</td>
       <td>2</td>
-      <td>6</td>
       <td>8</td>
     </tr>
     <tr>
       <th>2</th>
       <td>at least 30%</td>
       <td>3</td>
-      <td>8</td>
       <td>9</td>
     </tr>
     <tr>
       <th>3</th>
       <td>at least 50%</td>
       <td>5</td>
-      <td>12</td>
       <td>13</td>
     </tr>
     <tr>
       <th>4</th>
       <td>at least 70%</td>
       <td>9</td>
-      <td>20</td>
       <td>22</td>
     </tr>
     <tr>
       <th>5</th>
       <td>at least 90%</td>
       <td>29</td>
-      <td>60</td>
       <td>85</td>
     </tr>
   </tbody>
@@ -216,10 +207,61 @@ need
 
 
 * **any analysis, paired** — no analysis can do it with fewer donors (n ≥ ln α / ln q);
-* **any analysis, two-group (total)** — the same limit when each donor gives only one condition: at
-  least about twice as many donors;
 * **BoundCell, earliest stop** — the earliest donor at which BoundCell can support the claim (8 for 20%,
   13 for 50%). This is where the first check goes.
+
+This is Supplementary Table 2 of the paper. A smaller error level, for example when two scores
+share α = 0.05, needs more donors:
+
+
+```python
+design.min_donors_table(claims=(0.2, 0.5), alpha=0.025)
+```
+
+
+
+
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>claim</th>
+      <th>any_analysis_paired</th>
+      <th>boundcell_earliest</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>0.2</td>
+      <td>3</td>
+      <td>9</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>0.5</td>
+      <td>6</td>
+      <td>15</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+
 
 These are **necessary** numbers, not sample-size recommendations: real data need more donors when
 responses are partial or donors differ. They are reached only if the effect is large enough. The
@@ -294,7 +336,7 @@ So choose a claim within reach: a shift of 1 SD can never support "at least 50%"
 
 ## 3. Spend the budget on donors or on cells?
 
-**For population claims: donors.** We reuse the Randolph data of Tutorial 2 and its 330 frozen
+**For population claims: donors.** We reuse the Randolph data of Tutorial 2 and its 330 fixed
 recruitment orders. For each order we keep at most *m* cells per donor and condition (a random,
 nested subsample) and record when "at least 20%" and "at least 50%" are first supported (Fig. 4A).
 
@@ -577,11 +619,11 @@ print()
 print(claim3.report(cells="CD4 T cells", response="responded to influenza"))
 ```
 
-    BoundCell claim about the 3 measured donors (donors weighted equally, alpha = 0.05, alpha/3 per donor, strict increase > 0)
+    BoundCell claim about the 3 measured donors (donors weighted equally, alpha = 0.05, alpha/3 per donor, response: strict increase)
       guaranteed share of responding cells: at least 73.63%, at most 100.00%
       without sampling protection (measured cells only): [85.61%, 99.95%]
       this claim says nothing about donors that were not measured
-
+    
     In these 3 donors, at least 73% of CD4 T cells responded to influenza (BoundCell claim about the measured donors, one-sided α = 0.05, strict increase; not a claim about other donors).
 
 
@@ -602,14 +644,12 @@ claim would need: *"A claim about the donor population would need at least 8 pai
 * Plan about **20 or more cells per donor and condition** for population claims, and a few hundred for
   claims about the measured donors.
 
-### Consistency with the paper (Box 1, Supp. Table 1, Fig. 1B, Fig. 4A–B)
+### Consistency with the paper (Supplementary Table 2, Fig. 1B, Fig. 4A–B)
 
 
 ```python
 assert shown["population_any_analysis_max"].tolist() == ["36.8%", "47.3%", "60.7%", "68.8%", "74.1%", "86.1%"]
 assert shown["population_boundcell_max"].tolist() == ["0.0%", "0.0%", "7.7%", "28.0%", "40.8%", "68.0%"]
-box_last = [0.468, 0.462, 0.454, 0.448, 0.444, 0.431]       # Box 1, 2,000 simulated studies
-assert max(abs(a - b) for a, b in zip(box.measured_minimum_simulated, box_last)) < 0.01  # Monte Carlo
 assert design.min_donors_table(claims=(0.1, 0.2, 0.3, 0.5, 0.7, 0.9)).boundcell_earliest.tolist() == [7, 8, 9, 13, 22, 85]
 assert [round(100 * design.effect_size_ceiling(d)) for d in (0.5, 1, 1.35, 3)] == [20, 38, 50, 87]
 med = fig4a.groupby("cells", sort=False)[["donors_for_20", "donors_for_50"]].median()
@@ -620,3 +660,4 @@ print("All numbers agree with the paper.")
 ```
 
     All numbers agree with the paper.
+

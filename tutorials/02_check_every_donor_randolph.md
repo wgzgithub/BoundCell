@@ -59,13 +59,13 @@ for n in range(1, 11):
         break
 ```
 
-    after donor  1: guaranteed minimum   0.0%
-    after donor  2: guaranteed minimum   0.0%
-    after donor  3: guaranteed minimum   0.0%
-    after donor  4: guaranteed minimum   0.0%
-    after donor  5: guaranteed minimum   0.0%
-    after donor  6: guaranteed minimum   3.0%
-    after donor  7: guaranteed minimum  14.4%
+    after donor  1: guaranteed minimum   0.0%  
+    after donor  2: guaranteed minimum   0.0%  
+    after donor  3: guaranteed minimum   0.0%  
+    after donor  4: guaranteed minimum   0.0%  
+    after donor  5: guaranteed minimum   0.0%  
+    after donor  6: guaranteed minimum   3.0%  
+    after donor  7: guaranteed minimum  14.4%  
     after donor  8: guaranteed minimum  23.4%  -> claim supported, stop
 
 
@@ -83,7 +83,7 @@ result = bc.population_claim(donors, claim=0.2)
 print(result)
 ```
 
-    BoundCell population claim (paired donors, strict increase delta = 0, one-sided alpha = 0.05)
+    BoundCell population claim (paired donors, one-sided alpha = 0.05, response: strict increase)
       claim: at least 20% of cells respond, about future donors
       donors given: 45; checks at: every donor from 1 to 45
       SUPPORTED at donor 8: guaranteed minimum 23.44%
@@ -99,13 +99,14 @@ plt.show()  # or: plt.savefig("randolph_path.pdf")
 ```
 
 
-
+    
 ![png](02_check_every_donor_randolph_files/02_check_every_donor_randolph_8_0.png)
-
+    
 
 
 The blue line is what the experiment would have seen while it was running; it stops at donor 8.
-The grey dotted line continues the same order to 45 donors for display only (79.58% after 45 donors; the paper rounds this to 79.6%).
+The grey dotted line continues the same order to 45 donors for display only (79.58% after 45 donors,
+reported in the paper as 79.5%, rounded down).
 The minimum need not rise at every donor: a new donor can weaken the evidence collected so far.
 
 ## Several claims from the same path
@@ -181,6 +182,96 @@ pd.DataFrame({"claim": [f"at least {q:.0%}" for q in (0.1, 0.2, 0.3, 0.5, 0.7, 0
 
 
 
+## Setting the error level and the response definition
+
+Both are fixed before the analysis; the paper used one-sided α = 0.05 and δ = 0. If a study claims
+two scores on the same donors (for example this interferon score and a second, activation score),
+each claim uses half of the error level, α = 0.025:
+
+
+```python
+half = bc.population_claim(donors, claim=0.2, alpha=0.025)
+print(half.report(cells="CD4 T cells", response="responded to influenza"))
+```
+
+    At least 26% of CD4 T cells responded to influenza (BoundCell population claim, one-sided α = 0.025, strict increase, 10 paired donors, checked after every donor).
+
+
+With α = 0.025 the claim is supported at donor 10 instead of 8. Several claim levels for the *same*
+score (20%, 50%, …) need no such division.
+
+To count only cells whose score rose by more than a set amount δ, give `delta` in the units of the
+score (here the mean of log(1 + counts per 10,000) over the gene set; a donor's control cells have
+an SD of about 0.06 in these units). For a population claim, δ must be fixed before the analysis,
+like the score:
+
+
+```python
+pd.DataFrame([dict(delta=d, **{"supported at donor": r.stop_n or ">45",
+                              "guaranteed minimum after 45 donors": bc.floor_percent(r.final_lower_bound, 1)})
+              for d in (0.0, 0.1, 0.2, 0.3)
+              for r in [bc.population_claim(donors, claim=0.2, delta=d)]])
+```
+
+
+
+
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>delta</th>
+      <th>supported at donor</th>
+      <th>guaranteed minimum after 45 donors</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>0.0</td>
+      <td>8</td>
+      <td>79.5%</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>0.1</td>
+      <td>9</td>
+      <td>74.1%</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>0.2</td>
+      <td>9</td>
+      <td>65.3%</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>0.3</td>
+      <td>12</td>
+      <td>51.1%</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+
+
+The larger δ, the fewer cells count as responding and the more donors the claim needs.
+
 ## Batches of donors
 
 Donors are often processed in batches. Then the analysis is run after each batch: a first batch of
@@ -199,10 +290,10 @@ print(f"checks only at 10, 20, 30, 40, 45: stop at {coarse.stop_n}")
 
     first batch 8, then batches of  1: checks at [8, 9, 10, 11, 12]...  stop at 8
     first batch 8, then batches of  2: checks at [8, 10, 12, 14, 16]...  stop at 8
+
+
     first batch 8, then batches of  5: checks at [8, 13, 18, 23, 28]...  stop at 8
     first batch 8, then batches of 10: checks at [8, 18, 28, 38, 45]...  stop at 8
-
-
     checks only at 10, 20, 30, 40, 45: stop at 10
 
 
@@ -236,7 +327,8 @@ the first check at which the guaranteed minimum reached 20%."*
 
 ```python
 assert result.stop_n == 8 and round(100 * result.reported_lower_bound, 1) == 23.4
-assert round(100 * result.final_lower_bound, 1) == 79.6
+assert bc.floor_percent(result.final_lower_bound, 1) == "79.5%"
+assert half.stop_n == 10
 assert [result.donors_needed(q) for q in (0.1, 0.2, 0.3, 0.5, 0.7)] == [7, 8, 9, 14, 28]
 assert result.donors_needed(0.8) is None
 assert coarse.stop_n == 10
@@ -244,3 +336,4 @@ print("All numbers agree with Fig. 2.")
 ```
 
     All numbers agree with Fig. 2.
+
