@@ -15,6 +15,7 @@ authors = [
     { name = "Yufei Zhao" },
     { name = "Gi-Hoon Nam" },
     { name = "Jessica Jingyi Li" },
+    { name = "Patrick C. Martin" },
     { name = "Kyoung Jae Won" },
 ]
 keywords = ["single-cell", "perturbation", "partial identification", "donors", "sample size", "confidence sequence"]
